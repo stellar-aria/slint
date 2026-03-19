@@ -584,6 +584,68 @@ fn cast_to_path_data(ctx: &mut EvalContext, from: &Expression) -> Value {
     }
 }
 
+/// Build a `Value::PathData` from a `WithPathData` expression: a path whose
+/// elements may include `for` (repeated) and `if` (conditional) items.
+fn eval_dynamic_path(
+    ctx: &mut EvalContext,
+    elements: &[i_slint_compiler::llr::PathDataElement],
+) -> Value {
+    use i_slint_compiler::llr::PathDataElement;
+    use i_slint_core::graphics::PathData;
+
+    let mut result = SharedVector::<i_slint_core::graphics::PathElement>::default();
+    for element in elements {
+        match element {
+            PathDataElement::Static(expr) => {
+                result.extend(path_element_from_expression(ctx, expr));
+            }
+            PathDataElement::Dynamic(item) if item.is_conditional => {
+                if matches!(eval_expression(ctx, &item.model), Value::Bool(true)) {
+                    result.extend(path_element_from_expression(ctx, &item.element_expr));
+                }
+            }
+            PathDataElement::Dynamic(item) => {
+                let model = match eval_expression(ctx, &item.model) {
+                    Value::Model(m) => m,
+                    _ => continue,
+                };
+                let saved_data = (!item.data_var.is_empty())
+                    .then(|| ctx.locals.get(&item.data_var).cloned())
+                    .flatten();
+                let saved_index = (!item.index_var.is_empty())
+                    .then(|| ctx.locals.get(&item.index_var).cloned())
+                    .flatten();
+                for row in 0..model.row_count() {
+                    if !item.data_var.is_empty() {
+                        let data = model.row_data(row).unwrap_or(Value::Void);
+                        ctx.locals.insert(item.data_var.clone(), data);
+                    }
+                    if !item.index_var.is_empty() {
+                        ctx.locals.insert(item.index_var.clone(), Value::Number(row as f64));
+                    }
+                    result.extend(path_element_from_expression(ctx, &item.element_expr));
+                }
+                for (var, saved) in
+                    [(&item.data_var, saved_data), (&item.index_var, saved_index)]
+                {
+                    if var.is_empty() {
+                        continue;
+                    }
+                    match saved {
+                        Some(v) => {
+                            ctx.locals.insert(var.clone(), v);
+                        }
+                        None => {
+                            ctx.locals.remove(var);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Value::PathData(PathData::Elements(result))
+}
+
 /// Resolve an `Expression::Struct` in a `Cast`-to-`PathData` array into the
 /// matching [`PathElement`] variant, dispatching on the struct's
 /// `StructName::Builtin` tag.
@@ -1188,6 +1250,7 @@ pub fn eval_expression(ctx: &mut EvalContext, expression: &Expression) -> Value 
         Expression::DashArray(dash_array) => {
             Value::ArrayOfCoord(SharedVector::from_slice(dash_array))
         }
+        Expression::WithPathData { elements } => eval_dynamic_path(ctx, elements),
         Expression::DebugHook { expression, id } => {
             if let Some(hook_value) = crate::debug_hook::trigger_debug_hook(ctx, id) {
                 return hook_value;

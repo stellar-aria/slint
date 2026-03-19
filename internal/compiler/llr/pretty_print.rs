@@ -806,6 +806,7 @@ impl<'a, T> Display for DisplayExpression<'a, T> {
                     DisplayFlexboxMeasureCells(measure_cells, ctx)
                 )
             }
+            Expression::WithPathData { .. } => write!(f, "WithPathData(TODO)"),
             Expression::WithGridInputData {
                 cells_variable,
                 repeater_indices_var_name,
