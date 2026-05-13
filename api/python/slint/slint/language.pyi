@@ -32,6 +32,25 @@ class KeyboardModifiers(typing.NamedTuple):
     Indicates the Control key on macos, and the Windows key on Windows.
     """
 
+class KeyEvent(typing.NamedTuple):
+    """
+    This structure is generated and passed to the key press and release callbacks of the `FocusScope` element.
+    """
+
+    text: str = ""
+    """
+    The unicode representation of the key pressed.
+    """
+    modifiers: typing.Any = None
+    """
+    The keyboard modifiers active at the time of the key press event.
+    """
+    repeat: bool = False
+    """
+    This field is set to true for key press events that are repeated,
+     i.e. the key is held down. It's always false for key release events.
+    """
+
 class StandardListViewItem(typing.NamedTuple):
     """
     Represents an item in a StandardListView and a StandardTableView.
