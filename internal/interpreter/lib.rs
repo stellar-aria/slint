@@ -140,6 +140,10 @@ mod value_model;
 #[doc(inline)]
 pub use api::*;
 
+/// The `vello` crate [`ComponentInstance::render_to_scene`] draws with.
+#[cfg(feature = "renderer-vello")]
+pub use i_slint_renderer_anyrender::vello_crate as vello;
+
 #[cfg(feature = "internal")]
 #[doc(hidden)]
 pub use eval::{

@@ -1774,6 +1774,20 @@ pub struct ComponentInstance {
 }
 
 impl ComponentInstance {
+    /// Draws this component into a new [`vello::Scene`](crate::vello::Scene), without
+    /// presenting it, so another wgpu renderer can composite the UI into its own frame.
+    ///
+    /// The scene covers the window's logical size (set with
+    /// [`WindowEvent::Resized`](i_slint_core::platform::WindowEvent::Resized)) times the
+    /// window's scale factor, starting with the window's solid background color.
+    /// A zero-sized window yields an empty scene.
+    #[cfg(feature = "renderer-vello")]
+    pub fn render_to_scene(&self) -> Result<crate::vello::Scene, PlatformError> {
+        let window_adapter = self.inner.window_adapter_ref()?;
+        self.inner.0.attach_to_window();
+        i_slint_renderer_anyrender::render_window_to_scene(window_adapter)
+    }
+
     /// Return the [`ComponentDefinition`] that was used to create this instance.
     pub fn definition(&self) -> ComponentDefinition {
         ComponentDefinition { inner: Rc::new(self.inner.definition()) }

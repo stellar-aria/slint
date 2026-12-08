@@ -140,7 +140,7 @@ renderer-skia-vulkan = ["i-slint-backend-selector/renderer-skia-vulkan", "std"]
 
 ## Render using [vello](https://crates.io/crates/vello) on WGPU. Experimental: it is never
 ## selected automatically, use `SLINT_BACKEND=winit-vello` or `SLINT_BACKEND=linuxkms-vello`.
-renderer-vello = ["i-slint-backend-selector/renderer-vello", "std"]
+renderer-vello = ["i-slint-backend-selector/renderer-vello", "dep:i-slint-renderer-anyrender", "i-slint-renderer-anyrender/vello", "std"]
 
 ## Same as `renderer-skia`, but compiles only Skia's CPU rendering path, without a GPU renderer.
 renderer-skia-software = ["i-slint-backend-selector/renderer-skia-software", "std"]
@@ -198,6 +198,7 @@ i-slint-core = { workspace = true, features = ["rtti", "path"] }
 i-slint-core-macros = { workspace = true }
 i-slint-backend-selector = { workspace = true, features = ["rtti"] }
 i-slint-renderer-software = { workspace = true, optional = true }
+i-slint-renderer-anyrender = { workspace = true, optional = true }
 
 vtable = { workspace = true }
 

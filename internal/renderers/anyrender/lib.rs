@@ -61,6 +61,8 @@ mod imagecache;
 mod itemrenderer;
 mod recording;
 #[cfg(feature = "vello")]
+mod scene;
+#[cfg(feature = "vello")]
 mod vello;
 #[cfg(feature = "vello-cpu")]
 mod vello_cpu;
@@ -69,7 +71,12 @@ pub use imagecache::{ImageConversionCache, SharedImageData};
 pub use itemrenderer::AnyrenderItemRenderer;
 pub use recording::RecordingWindowRenderer;
 #[cfg(feature = "vello")]
+pub use scene::render_window_to_scene;
+#[cfg(feature = "vello")]
 pub use vello::VelloWindowRenderer;
+/// The `vello` crate this renderer draws with, for callers of [`render_window_to_scene`].
+#[cfg(feature = "vello")]
+pub use ::vello as vello_crate;
 #[cfg(feature = "vello-cpu")]
 pub use vello_cpu::{VelloCpuRenderer, VelloCpuWindowRenderer};
 
@@ -357,7 +364,7 @@ impl<W: SlintWindowRenderer> AnyrenderSlintRenderer<W> {
 /// A solid-color window background becomes this base color instead of a
 /// regular fill command, see
 /// [`AnyrenderItemRenderer::draw_window_background`].
-fn window_background_color(window_inner: &WindowInner) -> peniko::Color {
+pub(crate) fn window_background_color(window_inner: &WindowInner) -> peniko::Color {
     window_inner
         .window_item()
         .and_then(|w| match w.as_pin_ref().background() {
